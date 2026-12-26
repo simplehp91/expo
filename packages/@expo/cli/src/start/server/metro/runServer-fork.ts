@@ -217,6 +217,10 @@ export const runServer = async (
       });
 
       httpServer.on('upgrade', async (request, socket, head) => {
+        // Node removes its own error handler from the socket before emitting
+        // 'upgrade', so a client that resets the connection (e.g. after being
+        // refused below) would otherwise crash the server with ECONNRESET.
+        socket.on('error', () => {});
         if (requireLoopbackHost && !isLoopbackHost(request.headers.host)) {
           socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
           return;
